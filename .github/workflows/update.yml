@@ -39,8 +39,3 @@ jobs:
           git add guild-experiments.json
           git commit -m "Update guild experiments" || exit 0
           git push
-      - name: Keep workflow alive forever
-        uses: gautamkrishnar/keepalive-workflow@v2
-        with:
-          committer_username: 'github-actions'
-          committer_email: 'actions@github.com'
