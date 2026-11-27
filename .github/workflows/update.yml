@@ -1,0 +1,41 @@
+name: Update Guild Experiments
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and filter guild experiments
+        run: |
+          curl -sL "https://githubusercontent.com" -o raw.json
+          node -e '
+            const fs = require("fs");
+            const data = JSON.parse(fs.readFileSync("raw.json", "utf8"));
+            const guilds = data
+              .filter(x => x.data && x.data.kind === "guild" && x.data.id)
+              .map(x => ({
+                id: x.data.id,
+                label: x.data.label || x.data.id,
+                rollout: x.rollout || {}
+              }));
+            const payload = {
+              updated_at: Math.floor(Date.now() / 1000),
+              experiments: guilds
+            };
+            fs.writeFileSync("guild-experiments.json", JSON.stringify(payload));
+          '
+          rm raw.json
+      - name: Commit updated JSON
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add guild-experiments.json
+          git commit -m "Update guild experiments" || exit 0
+          git push
